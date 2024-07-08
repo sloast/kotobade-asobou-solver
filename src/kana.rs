@@ -1,36 +1,13 @@
-use std::
-    collections::HashMap
-;
+use std::{collections::HashMap, hash::Hash};
 
-pub type Kana = u8;
+#[derive(PartialEq, Eq, PartialOrd, Ord, Hash, Clone, Copy)]
+pub struct Kana {
+    val: u16,
+}
 pub type Word = [Kana; 4];
-type CharList = [char; 100];
 
-static HIRAGANA: CharList = [
-    'わ', 'ら', 'や', 'ま', 'は', 'な', 'た', 'さ', 'か', 'あ',
-    '　', 'り', '　', 'み', 'ひ', 'に', 'ち', 'し', 'き', 'い',
-    '　', 'る', 'ゆ', 'む', 'ふ', 'ぬ', 'つ', 'す', 'く', 'う',
-    '　', 'れ', '　', 'め', 'へ', 'ね', 'て', 'せ', 'け', 'え',
-    'を', 'ろ', 'よ', 'も', 'ほ', 'の', 'と', 'そ', 'こ', 'お',
-    '　', '　', 'ゃ', 'ぱ', 'ば', '　', 'だ', 'ざ', 'が', 'ぁ',
-    'ー', '　', '　', 'ぴ', 'び', '　', 'ぢ', 'じ', 'ぎ', 'ぃ',
-    'ゔ', '　', 'ゅ', 'ぷ', 'ぶ', 'っ', 'づ', 'ず', 'ぐ', 'ぅ',
-    'ん', '　', '　', 'ぺ', 'べ', '　', 'で', 'ぜ', 'げ', 'ぇ',
-    '　', '　', 'ょ', 'ぽ', 'ぼ', '　', 'ど', 'ぞ', 'ご', 'ぉ',
-];
-
-static KATAKANA: CharList = [
-    'ワ', 'ラ', 'ヤ', 'マ', 'ハ', 'ナ', 'タ', 'サ', 'カ', 'ア',
-    '　', 'リ', '　', 'ミ', 'ヒ', 'ニ', 'チ', 'シ', 'キ', 'イ',
-    '　', 'ル', 'ユ', 'ム', 'フ', 'ヌ', 'ツ', 'ス', 'ク', 'ウ',
-    '　', 'レ', '　', 'メ', 'ヘ', 'ネ', 'テ', 'セ', 'ケ', 'エ',
-    'ヲ', 'ロ', 'ヨ', 'モ', 'ホ', 'ノ', 'ト', 'ソ', 'コ', 'オ',
-    '　', '　', 'ャ', 'パ', 'バ', '　', 'ダ', 'ザ', 'ガ', 'ァ',
-    'ー', '　', '　', 'ピ', 'ビ', '　', 'ヂ', 'ジ', 'ヂ', 'ィ',
-    'ヴ', '　', 'ュ', 'プ', 'ブ', 'ッ', 'ヅ', 'ズ', 'グ', 'ゥ',
-    'ン', '　', '　', 'ペ', 'ベ', '　', 'デ', 'ゼ', 'ゲ', 'ェ',
-    '　', '　', 'ョ', 'ポ', 'ボ', '　', 'ド', 'ゾ', 'ゴ', 'ォ',
-];
+pub const ZERO: Kana = Kana { val: 0 };
+pub const ZERO_WORD: Word = [ZERO, ZERO, ZERO, ZERO];
 
 static KANADATA: [(char, char, u16); 82] = [
     ('わ', 'ワ', 0b0000_000_0_0),
@@ -90,7 +67,7 @@ static KANADATA: [(char, char, u16); 82] = [
     ('び', 'ビ', 0b0100_001_1_0),
     ('ぢ', 'ヂ', 0b0110_001_1_0),
     ('じ', 'ジ', 0b0111_001_1_0),
-    ('ぎ', 'ヂ', 0b1000_001_1_0),
+    ('ぎ', 'ギ', 0b1000_001_1_0),
     ('ぃ', 'ィ', 0b1001_001_0_1),
     ('ゔ', 'ヴ', 0b1010_010_1_0),
     ('ゅ', 'ュ', 0b0010_010_0_1),
@@ -119,91 +96,78 @@ static KANADATA: [(char, char, u16); 82] = [
 
 pub struct Translator {
     kana_map: HashMap<char, Kana>,
+    to_hira_map: HashMap<Kana, char>,
+    to_kata_map: HashMap<Kana, char>,
 }
 
 impl Translator {
     pub fn new() -> Translator {
         let mut kana_map: HashMap<char, Kana> = HashMap::new();
+        let mut to_hira_map: HashMap<Kana, char> = HashMap::new();
+        let mut to_kata_map: HashMap<Kana, char> = HashMap::new();
 
-        for i in 0u8..100 {
-            let i1 = usize::from(i);
-            kana_map.insert(HIRAGANA[i1], i);
-            kana_map.insert(KATAKANA[i1], i);
+        for (hira, kata, val) in KANADATA {
+            let kana_val = Kana { val };
+            kana_map.insert(hira, kana_val);
+            to_hira_map.insert(kana_val, hira);
+            kana_map.insert(kata, kana_val);
+            to_kata_map.insert(kana_val, kata);
         }
 
-        return Translator { kana_map };
+        return Translator {
+            kana_map,
+            to_hira_map,
+            to_kata_map,
+        };
     }
 
     pub fn to_hiragana(&self, word: Word) -> String {
-        return self.to_kana(word, HIRAGANA);
+        return self.to_kana(word, &self.to_hira_map);
     }
 
     pub fn _to_katakana(&self, word: Word) -> String {
-        return self.to_kana(word, KATAKANA);
+        return self.to_kana(word, &self.to_kata_map);
     }
 
-    fn to_kana(&self, word: Word, charlist: CharList) -> String {
+    fn to_kana(&self, word: Word, charmap: &HashMap<Kana, char>) -> String {
         let mut s: String = String::new();
 
         for n in word.iter() {
-            if *n < 100u8 {
-                s.push(charlist[usize::from(*n)]);
+            let v = charmap.get(n);
+            if v.is_some() {
+                s.push(*v.unwrap());
             } else {
                 s.push('#');
             }
-            
         }
 
         return s;
     }
 
-    pub fn from_kana(&self, string: &str) -> Word {
-        let mut word: Word = [0, 0, 0, 0];
+    pub fn from_kana(&self, string: &str) -> Result<Word, char> {
+        let mut word: Word = ZERO_WORD;
 
         let mut chars = string.chars();
         for i in 0..4 {
             let c = chars.next().expect("word is too short");
             let n = self.kana_map.get(&c);
-            if n.is_some() {
-                word[i] = *n.unwrap();
-            } else {
-                word[i] = 255;
+            if n.is_none() {
+                //println!("invalid kana: {}", c);
+                return Err(c);
             }
+            word[i] = *n.unwrap();
         }
 
-        return word
+        return Ok(word);
     }
 
     pub fn load_wordlist(&self, words: &str) -> Vec<Word> {
         let lines = words.trim().lines();
         let words: Vec<Word> = lines
             .map(|l| self.from_kana(l))
-            .filter(|w| self.valid(*w))
+            .filter(|w| w.is_ok())
+            .map(|w| w.unwrap())
             .collect();
         return words;
-    }
-
-    fn valid(&self, word: Word) -> bool {
-        !word.contains(&255u8)
-    }
-
-    // pub fn _load_wordlist_f(&self, filename: &Path) -> Vec<Word> {
-    //     let file = File::open(filename).expect("Failed to read file");
-    //     let lines = io::BufReader::new(file).lines();
-    //     let words: Vec<Word> = lines
-    //         .map(|l| self.from_kana(l.expect("read error")))
-    //         .collect();
-    //     words
-    // }
-}
-
-pub fn test() {
-    for i in 0..10 {
-        for j in 0..10 {
-            let n = i * 10 + j;
-            print!("{}{}　", HIRAGANA[n], KATAKANA[n]);
-        }
-        println!();
-        println!();
     }
 }

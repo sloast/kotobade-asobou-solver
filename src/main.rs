@@ -13,11 +13,10 @@ fn main() {
     let translator = kana::Translator::new();
     let valid_guesses = translator.load_wordlist(&VALID_GUESSES);
     let wordlist = translator.load_wordlist(&WORDLIST);
-    
+
     println!("{} , {}", valid_guesses.len(), wordlist.len());
 
-
-    println!("{}", score("daadn", "abcdd"));
+    //println!("{}", score("daadn", "abcdd"));
 
     return;
 
@@ -26,13 +25,13 @@ fn main() {
     b.shutdown();
 }
 
-fn score(guess: &str, target: &str) -> i16 {
-    let notgreen: [char; 5];
-    let ret: i16 = 0;
+// fn score(guess: &str, target: &str) -> i16 {
+//     let notgreen: [char; 5];
+//     let ret: i16 = 0;
 
-    for i in 0..WORDLEN {
-        if 
-    }
+//     for i in 0..WORDLEN {
+//         if
+//     }
 
-    return 0;
-}
+//     return 0;
+// }

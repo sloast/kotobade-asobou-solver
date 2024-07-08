@@ -36,5 +36,5 @@ impl Browser {
         } = self;
         webdriver.kill().expect("webdriver couldn't be killed");
         // client.close().await.expect("client failed to close");
-    } 
+    }
 }
