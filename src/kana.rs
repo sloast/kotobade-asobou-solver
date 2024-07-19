@@ -1,12 +1,11 @@
-use std::{collections::HashMap, hash::Hash};
+use std::collections::HashMap;
 
-#[derive(PartialEq, Eq, PartialOrd, Ord, Hash, Clone, Copy)]
-pub struct Kana {
-    val: u16,
-}
-pub type Word = [Kana; 4];
+pub type Kana = u16;
 
-pub const ZERO: Kana = Kana { val: 0 };
+pub const WORDLEN: usize = 4;
+pub type Word = [Kana; WORDLEN];
+
+pub const ZERO: Kana = 0;
 pub const ZERO_WORD: Word = [ZERO, ZERO, ZERO, ZERO];
 
 static KANADATA: [(char, char, u16); 82] = [
@@ -107,11 +106,10 @@ impl Translator {
         let mut to_kata_map: HashMap<Kana, char> = HashMap::new();
 
         for (hira, kata, val) in KANADATA {
-            let kana_val = Kana { val };
-            kana_map.insert(hira, kana_val);
-            to_hira_map.insert(kana_val, hira);
-            kana_map.insert(kata, kana_val);
-            to_kata_map.insert(kana_val, kata);
+            kana_map.insert(hira, val);
+            to_hira_map.insert(val, hira);
+            kana_map.insert(kata, val);
+            to_kata_map.insert(val, kata);
         }
 
         return Translator {
@@ -144,11 +142,11 @@ impl Translator {
         return s;
     }
 
-    pub fn from_kana(&self, string: &str) -> Result<Word, char> {
+    pub fn read(&self, string: &str) -> Result<Word, char> {
         let mut word: Word = ZERO_WORD;
 
         let mut chars = string.chars();
-        for i in 0..4 {
+        for i in 0..WORDLEN {
             let c = chars.next().expect("word is too short");
             let n = self.kana_map.get(&c);
             if n.is_none() {
@@ -161,10 +159,20 @@ impl Translator {
         return Ok(word);
     }
 
+    pub fn r(&self, string: &str) -> Word {
+        return self
+            .read(string)
+            .expect(&format!("r() call failed: {}", string));
+    }
+
+    pub fn h(&self, word: Word) -> String {
+        return self.to_hiragana(word)
+    }
+
     pub fn load_wordlist(&self, words: &str) -> Vec<Word> {
         let lines = words.trim().lines();
         let words: Vec<Word> = lines
-            .map(|l| self.from_kana(l))
+            .map(|l| self.read(l))
             .filter(|w| w.is_ok())
             .map(|w| w.unwrap())
             .collect();
